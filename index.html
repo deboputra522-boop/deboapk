@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Magic Colors - Petualangan Warna</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Pacifico&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Comic Sans MS', sans-serif; 
+            text-align: center; 
+            margin: 0; padding: 0; 
+            height: 100vh; overflow: hidden; 
+            background-color: #111; 
+            user-select: none;
+        }
+
+        /* --- LAYAR SAMBUTAN (WELCOME SCREEN) --- */
+        #welcome-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(135deg, #ff9a9e 0%, #fecfef 99%, #fecfef 100%);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            z-index: 100; cursor: pointer;
+            transition: opacity 0.5s;
+        }
+        .welcome-emoji { font-size: 5em; animation: bounce 1.5s infinite; display: block; margin-bottom: 20px; }
+        .welcome-text { font-family: 'Pacifico', cursive; color: #fff; font-size: 2.5em; text-shadow: 2px 2px 4px rgba(0,0,0,0.2); margin: 10px; }
+        .welcome-sub { color: #fff; font-size: 1.2em; background: rgba(255,255,255,0.3); padding: 10px 20px; border-radius: 20px; }
+        @keyframes bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-20px); } }
+
+        /* --- LOBBY & END SCREEN --- */
+        #lobby, #end-screen { 
+            display: none; flex-direction: column; align-items: center; justify-content: center; 
+            width: 100%; height: 100%; position: absolute; top: 0; left: 0; 
+            background: linear-gradient(to bottom, #0f0c29, #302b63, #24243e); z-index: 20; 
+        }
+        
+        h1 { font-family: 'Pacifico', cursive; color: #ffd700; text-shadow: 0 0 10px #ff00de; font-size: 3.5em; margin-bottom: 10px; }
+        p { color: #fff; font-size: 1.2em; margin-bottom: 20px; line-height: 1.5; }
+        
+        .result-title { font-size: 4em !important; margin-bottom: 20px !important; animation: glow 1s infinite alternate; }
+        .win-text { color: #00ff00 !important; text-shadow: 0 0 20px #00ff00 !important; }
+        .lose-text { color: #ff0000 !important; text-shadow: 0 0 20px #ff0000 !important; }
+
+        input { padding: 15px; font-size: 1.2em; border-radius: 50px; border: 3px solid #ffd700; outline: none; width: 220px; text-align: center; margin-bottom: 20px; font-family: 'Fredoka One', cursive; }
+        
+        .btn-primary { 
+            padding: 15px 40px; font-size: 1.5em; font-family: 'Fredoka One', cursive; 
+            background: linear-gradient(45deg, #ff00de, #7b00ff); color: white; border: none; 
+            border-radius: 50px; cursor: pointer; box-shadow: 0 0 20px #ff00de; transition: transform 0.2s;
+        }
+        .btn-primary:active { transform: scale(0.95); }
+        .btn-primary:hover { transform: scale(1.05); }
+
+        /* --- GAME AREA --- */
+        #game-area { 
+            display: none; width: 100vw; height: 100vh; 
+            background: linear-gradient(135deg, #ff9a9e, #fecfef, #a1c4fd, #c2e9fb); 
+            padding: 20px; position: relative; z-index: 5; 
+            flex-direction: column; justify-content: center; align-items: center; box-sizing: border-box;
+        }
+        #game-area.active-game { display: flex !important; }
+
+        #score-board { font-size: 2em; color: #fff; text-shadow: 2px 2px 4px rgba(0,0,0,0.5); margin-bottom: 30px; font-weight: bold; background: rgba(0,0,0,0.2); padding: 15px 30px; border-radius: 15px; }
+        .sequence-container { display: flex; justify-content: center; gap: 20px; margin: 30px auto; height: 150px; align-items: center; width: 100%; max-width: 1200px; flex-wrap: wrap; }
+        .color-slot { width: 120px; height: 120px; border-radius: 20px; background-color: rgba(255,255,255,0.3); border: 4px solid white; box-shadow: 0 5px 15px rgba(0,0,0,0.2); display: flex; align-items: center; justify-content: center; font-size: 3em; font-weight: bold; color: white; transition: transform 0.2s; }
+        .color-slot.active { transform: scale(1.1); border-color: #ffd700; box-shadow: 0 0 20px #ffd700; }
+        .color-slot.empty { background-color: rgba(255,255,255,0.1); color: transparent; border-style: dashed; }
+        
+        #question-text { font-size: 2.5em; color: #fff; text-shadow: 2px 2px 4px rgba(0,0,0,0.6); margin: 30px 0; font-weight: bold; min-height: 60px; display: flex; align-items: center; justify-content: center; gap: 15px; }
+        .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 20px; margin-top: 30px; width: 100%; max-width: 1000px; }
+        .option-btn { padding: 20px; font-size: 1.5em; border-radius: 20px; background-color: white; color: #333; border: none; box-shadow: 0 8px 0 #ccc; cursor: pointer; font-weight: bold; font-family: 'Fredoka One', cursive; }
+        .option-btn:active { transform: translateY(8px); box-shadow: 0 0 0 #ccc; }
+        .option-btn.disabled { pointer-events: none; opacity: 0.6; filter: grayscale(100%); }
+        
+        #message { height: 50px; font-weight: bold; font-size: 1.8em; margin-top: 20px; text-shadow: 1px 1px 2px white; }
+        .correct { color: #006400; }
+        .wrong { color: #8b0000; }
+        
+        @keyframes popEmoji { 0% { transform: scale(0); } 80% { transform: scale(1.2); } 100% { transform: scale(1); } }
+        .emoji-anim { animation: popEmoji 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); display: inline-block; }
+        @keyframes glow { from { text-shadow: 0 0 10px #ffd700; } to { text-shadow: 0 0 30px #ff00de; } }
+
+        @media (max-width: 768px) {
+            .welcome-emoji { font-size: 3em; }
+            .welcome-text { font-size: 1.8em; }
+            .sequence-container { height: 100px; gap: 10px; }
+            .color-slot { width: 60px; height: 60px; font-size: 1.5em; }
+            #question-text { font-size: 1.5em; }
+            .options { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+            .option-btn { padding: 10px; font-size: 1.1em; }
+            h1 { font-size: 2.5em; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- AUDIO PLAYER -->
+    <audio id="audio-lobby" loop><source src="https://files.catbox.moe/09h7ws.mp3" type="audio/mpeg"></audio>
+    <audio id="audio-game" loop><source src="https://files.catbox.moe/gjjsag.mp3" type="audio/mpeg"></audio>
+    <audio id="sndCorrect" src="https://actions.google.com/sounds/v1/cartoon/pop.ogg"></audio>
+
+    <!-- 1. LAYAR SAMBUTAN (WELCOME) -->
+    <div id="welcome-screen" onclick="goToLobby()">
+        <span class="welcome-emoji">👋✨🎮</span>
+        <div class="welcome-text">Selamat Datang!</div>
+        <div class="welcome-sub">Ketik layar untuk melanjutkan & menyalakan musik 🎵</div>
+    </div>
+
+    <!-- 2. LOBBY -->
+    <div id="lobby">
+        <h1>✨ Magic Colors ✨</h1>
+        <p>🎯 Target: 100 Poin<br>✅ Benar: +20 | ❌ Salah: -5<br>🛡️ Mulai dengan 20 Poin</p>
+        <input type="text" id="playerName" placeholder="Nama Kamu...">
+        <br>
+        <button class="btn-primary" onclick="startGame()">MULAI MAIN 🏰</button>
+    </div>
+
+    <!-- 3. END SCREEN -->
+    <div id="end-screen">
+        <h1 id="end-title" class="result-title">GAME OVER</h1>
+        <p id="end-message">Skor kamu: 0</p>
+        <button class="btn-primary" onclick="backToLobby()">Kembali ke Lobby 🔄</button>
+    </div>
+
+    <!-- 4. GAME AREA -->
+    <div id="game-area">
+        <div id="score-board">Pemain: <span id="display-name">-</span> | Skor: <span id="score">0</span></div>
+        <div class="sequence-container" id="sequence-container">
+            <div class="color-slot empty" id="slot-0"></div>
+            <div class="color-slot empty" id="slot-1"></div>
+            <div class="color-slot empty" id="slot-2"></div>
+            <div class="color-slot empty" id="slot-3"></div>
+            <div class="color-slot empty" id="slot-4"></div>
+        </div>
+        <div id="question-text">
+            <span id="q-text-span">Perhatikan...</span>
+            <span id="q-emoji-span" class="emoji-anim"></span>
+        </div>
+        <div id="message"></div>
+        <div class="options" id="options-container"></div>
+    </div>
+    <script>
+        const colors = [
+            { name: "Merah", code: "#FF5733" },
+            { name: "Biru", code: "#3357FF" },
+            { name: "Kuning", code: "#F3FF33" },
+            { name: "Ungu", code: "#8E33FF" },
+            { name: "Hijau", code: "#33FF57" }
+        ];
+        const questionEmojis = ["🦋", "💥", "💦", "💢", "💔", "🌟", "🎈", "🚀", "🌈"];
+
+        let currentScore = 0, isPlaying = false, currentSequence = [], targetIndex = 0, canClick = true; 
+        const WIN_SCORE = 100, LOSE_SCORE = 0, POINT_WIN = 20, POINT_LOSE = 5, START_SCORE = 20, SPEED_DELAY = 800;
+
+        const audioLobby = document.getElementById('audio-lobby');
+        const audioGame = document.getElementById('audio-game');
+        const sndCorrect = document.getElementById('sndCorrect');
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playWrongSound() {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(100, audioCtx.currentTime);
+            osc.frequency.exponentialRampToValueAtTime(30, audioCtx.currentTime + 0.4);
+            gain.gain.setValueAtTime(0.8, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+            osc.connect(gain); gain.connect(audioCtx.destination);
+            osc.start(); osc.stop(audioCtx.currentTime + 0.4);
+        }
+
+        function goToLobby() {
+            document.getElementById('welcome-screen').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('welcome-screen').style.display = 'none';
+                document.getElementById('lobby').style.display = 'flex';
+                
+                audioLobby.volume = 0.7;
+                audioLobby.play().catch(e => console.log("Audio error:", e));
+                
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+            }, 500);
+        }
+
+        function startGame() {
+            const nameInput = document.getElementById('playerName').value;
+            if (nameInput.trim() === "") { alert("Isi namamu dulu ya! 😊"); return; }
+
+            document.getElementById('lobby').style.display = 'none';
+            document.getElementById('game-area').classList.add('active-game');
+
+            audioLobby.pause(); 
+            audioLobby.currentTime = 0;
+
+            audioGame.volume = 1.0;
+            audioGame.load(); 
+            
+            const playPromise = audioGame.play();
+            if (playPromise !== undefined) {
+                playPromise.catch(error => {
+                    console.log("Auto-play prevented. Waiting for interaction...");
+                    setTimeout(() => audioGame.play(), 100);
+                });
+            }
+
+            currentScore = START_SCORE;
+            updateScoreDisplay();
+            document.getElementById('display-name').innerText = nameInput;
+            
+            isPlaying = true; 
+            canClick = true;
+            
+            nextRound();
+        }
+
+        function backToLobby() {
+            document.getElementById('end-screen').style.display = 'none';
+            document.getElementById('game-area').classList.remove('active-game');
+            document.getElementById('lobby').style.display = 'flex';
+
+            audioGame.pause(); 
+            audioGame.currentTime = 0;
+            
+            audioLobby.volume = 0.7;
+            audioLobby.play().catch(e => console.log("Lobby replay error:", e));
+            
+            document.getElementById('score').innerText = "0";
+        }
+
+        function updateScoreDisplay() { document.getElementById('score').innerText = currentScore; }
+        
+        function checkGameStatus() {
+            if (currentScore >= WIN_SCORE) { endGame(true); return true; }
+            if (currentScore <= LOSE_SCORE) { endGame(false); return true; }
+            return false;
+        }
+        
+        function endGame(isWin) {
+            isPlaying = false;
+            const endScreen = document.getElementById('end-screen');
+            const endTitle = document.getElementById('end-title');
+            const endMessage = document.getElementById('end-message');
+
+            document.getElementById('game-area').classList.remove('active-game');
+            endScreen.style.display = 'flex';
+            audioGame.pause();
+
+            if (isWin) {
+                endTitle.innerText = "KAMU MENANG! 🏆";
+                endTitle.className = "result-title win-text";
+                endMessage.innerText = `Hebat ${document.getElementById('display-name').innerText}! Skor: ${currentScore}`;
+                let d = 0;
+                for(let i=0; i<5; i++) {
+                    setTimeout(() => {
+                        const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+                        osc.type = 'sine'; osc.frequency.value = 400 + (i*150); g.gain.value = 0.3;
+                        osc.connect(g); g.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+                    }, d); d += 150;
+                }
+            } else {
+                endTitle.innerText = "GAME OVER 💀";
+                endTitle.className = "result-title lose-text";
+                endMessage.innerText = `Yah gagal! ${document.getElementById('display-name').innerText}, skor habis.`;
+                playWrongSound();
+            }
+        }
+
+        function nextRound() {
+            if (!isPlaying || checkGameStatus()) return;
+            canClick = true; 
+            document.getElementById('message').innerText = "";
+            document.getElementById('q-emoji-span').innerText = "";
+            document.getElementById('q-text-span').innerText = "Perhatikan urutannya...";
+            document.getElementById('options-container').innerHTML = ""; 
+
+            for(let i=0; i<5; i++) {
+                const slot = document.getElementById(`slot-${i}`);
+                slot.className = 'color-slot empty';
+                slot.style.backgroundColor = 'rgba(255,255,255,0.1)';
+                slot.innerText = "";
+            }
+
+            let tempColors = [...colors].sort(() => Math.random() - 0.5);
+            currentSequence = tempColors;
+            targetIndex = Math.floor(Math.random() * 5);
+
+            let step = 0;
+            const showInterval = setInterval(() => {
+                if (step >= 5) { clearInterval(showInterval); askQuestion(); return; }
+                for(let i=0; i<5; i++) {
+                    const slot = document.getElementById(`slot-${i}`);
+                    if (i === step) {
+                        slot.className = 'color-slot active';
+                        slot.style.backgroundColor = currentSequence[i].code;
+                        slot.innerText = (i+1);
+                    } else {
+                        slot.className = 'color-slot';
+                        slot.style.backgroundColor = 'rgba(255,255,255,0.1)';
+                        slot.innerText = "";
+                    }
+                }
+                step++;
+            }, SPEED_DELAY);
+        }
+
+        function askQuestion() {
+            if (!isPlaying) return;
+            for(let i=0; i<5; i++) {
+                const slot = document.getElementById(`slot-${i}`);
+                slot.className = 'color-slot empty';
+                slot.style.backgroundColor = 'rgba(255,255,255,0.1)';
+                slot.innerText = "?";
+            }
+
+            const ordinal = ["ke-1", "ke-2", "ke-3", "ke-4", "ke-5"];
+            const randomEmoji = questionEmojis[Math.floor(Math.random() * questionEmojis.length)];
+            
+            document.getElementById('q-text-span').innerText = `Warna apa di urutan ${ordinal[targetIndex]}?`;
+            document.getElementById('q-emoji-span').innerText = randomEmoji;
+            
+            const emojiSpan = document.getElementById('q-emoji-span');
+            emojiSpan.classList.remove('emoji-anim');
+            void emojiSpan.offsetWidth; 
+            emojiSpan.classList.add('emoji-anim');
+
+            let options = [currentSequence[targetIndex]];
+            while (options.length < 4) {
+                let randomWrong = colors[Math.floor(Math.random() * colors.length)];
+                if (!options.includes(randomWrong)) options.push(randomWrong);
+            }
+            options.sort(() => Math.random() - 0.5);
+
+            const container = document.getElementById('options-container');
+            container.innerHTML = "";
+            options.forEach(opt => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn';
+                btn.innerText = opt.name;
+                btn.style.borderLeft = `5px solid ${opt.code}`;
+                btn.onclick = () => checkAnswer(opt.name);
+                container.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(selectedName) {
+            if (!canClick || !isPlaying) return;
+            canClick = false; 
+            const msg = document.getElementById('message');
+            const correctColor = currentSequence[targetIndex];
+            const emojiSpan = document.getElementById('q-emoji-span');
+            document.querySelectorAll('.option-btn').forEach(b => b.classList.add('disabled'));
+
+            if (selectedName === correctColor.name) {
+                currentScore += POINT_WIN;
+                msg.innerText = `🎉 Benar! (+${POINT_WIN})`; msg.className = "correct"; emojiSpan.innerText = "✅";
+                sndCorrect.currentTime = 0; sndCorrect.play();
+                updateScoreDisplay();
+                if (!checkGameStatus()) setTimeout(nextRound, 1500);
+            } else {
+                currentScore -= POINT_LOSE;
+                if (currentScore < 0) currentScore = 0;
+                msg.innerText = `❌ Salah! (-${POINT_LOSE})`; msg.className = "wrong"; emojiSpan.innerText = "😭";
+                playWrongSound();
+                updateScoreDisplay();
+                if (!checkGameStatus()) setTimeout(nextRound, 1500);
+            }
+        }
+    </script>
+</body>
+</html>
